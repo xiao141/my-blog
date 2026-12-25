@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>用 GitHub Pages 搭一个自己的静态博客 · 小141 的技术笔记</title>
+<meta name="description" content="从零开始，用纯 HTML/CSS 加 GitHub Pages 部署一个免费、可长期维护的个人博客，含完整命令与常见坑。">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="../index.html">小141<em>的技术笔记</em></a>
+    <nav class="nav">
+      <a href="../index.html">首页</a>
+      <a href="../index.html#posts">文章</a>
+      <a href="../index.html#about">关于</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <article class="article">
+
+    <header class="article-header">
+      <h1>用 GitHub Pages 搭一个自己的静态博客</h1>
+      <p class="post-meta">
+        <time datetime="2026-12-25">2026-12-25</time>
+        <span class="tag">GitHub</span>
+        <span class="tag">建站</span>
+        <span>约 8 分钟读完</span>
+      </p>
+    </header>
+
+    <div class="article-body">
+
+      <p>想写点技术笔记，第一个卡住人的往往不是写什么，而是「放在哪」。租服务器要钱，折腾框架要时间，最后文章一个字没写，域名先续了三年。</p>
+
+      <p>GitHub Pages 把这件事的启动成本压到了接近零：一个仓库、几个静态文件，几分钟后你就有一个带 HTTPS 的公网地址。这篇文章把整个过程按步骤写一遍。</p>
+
+      <h2>为什么是 GitHub Pages</h2>
+      <ul>
+        <li><strong>免费且自带 HTTPS</strong>：不用买证书，不用配 Nginx。</li>
+        <li><strong>和 git 工作流天然一致</strong>：写一篇文章 = 提一次 commit，历史、回滚、备份全都免费送你。</li>
+        <li><strong>没有东西需要维护</strong>：没有服务器要打补丁，没有数据库要备份。</li>
+        <li><strong>全球 CDN</strong>：国内访问速度一般，但对于一个笔记站足够了。</li>
+      </ul>
+      <p>代价是它只托管静态文件：不能跑后端、不能用数据库。博客正好不需要这些，所以这个限制基本不构成问题。</p>
+
+      <h2>先选一条路线</h2>
+      <table>
+        <thead>
+          <tr><th>方案</th><th>上手成本</th><th>后续维护</th><th>适合谁</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>纯 HTML / CSS</td><td>最低</td><td>每篇文章手动复制模板</td><td>文章不多，想完全掌控</td></tr>
+          <tr><td>Jekyll</td><td>低</td><td>GitHub 自动构建</td><td>想用 Markdown 写，少碰 HTML</td></tr>
+          <tr><td>Hugo / Hexo</td><td>中</td><td>本地构建后再推 <code>dist</code></td><td>文章上百篇，需要主题生态</td></tr>
+        </tbody>
+      </table>
+      <p>本文走第一条。好处是「推上去是什么就是什么」，不存在构建失败、主题升级踩坑这类问题；坏处是每加一篇文章都要复制一次模板——写到五十篇再迁移也完全来得及。</p>
+
+      <h2>最小可用的目录结构</h2>
+      <p>整个站点只需要四个文件：</p>
+<pre><code>my-blog/
+├── index.html                 # 首页，文章列表
+├── style.css                  # 全站样式
+├── posts/
+│   └── github-pages-blog.html # 一篇文章
+└── .nojekyll                  # 空文件，见下</code></pre>
+      <p><code>.nojekyll</code> 是一个空文件，作用只有一个：告诉 GitHub「别用 Jekyll 处理这个仓库」。不加它，所有以下划线或点开头的目录都会被悄悄忽略，排查起来非常费劲。</p>
+
+      <h2>第一步：建仓库</h2>
+      <p>仓库名有两种取法，区别只在访问地址：</p>
+      <ul>
+        <li><strong><code>用户名.github.io</code></strong>（例如 <code>yourname.github.io</code>）→ 地址是 <code>https://yourname.github.io/</code>，根路径，最干净。</li>
+        <li><strong>任意名字</strong>，例如 <code>my-blog</code> → 地址是 <code>https://yourname.github.io/my-blog/</code>，多一层子路径。</li>
+      </ul>
+      <blockquote>
+        <p>选第二种名字的话，页面里所有链接都必须用<strong>相对路径</strong>（<code>./style.css</code>、<code>posts/xxx.html</code>）。写成 <code>/style.css</code> 会指到域名根目录，样式和图片会直接 404。本站全部使用相对路径，所以两种仓库名都能直接跑。</p>
+      </blockquote>
+
+      <h2>第二步：把文件推上去</h2>
+      <p>进入项目目录，依次执行：</p>
+<pre><code>git init -b main
+git add .
+git commit -m "init: 第一版博客"
+git remote add origin https://github.com/yourname/my-blog.git
+git push -u origin main</code></pre>
+      <p>第一次 push 会弹出浏览器让你登录 GitHub，登录一次之后，Git 会把凭据存进 Windows 凭据管理器（macOS 是钥匙串），以后就不用再登了。</p>
+
+      <h2>第三步：开启 Pages</h2>
+      <ol>
+        <li>打开仓库页面，进 <strong>Settings</strong> → 左侧 <strong>Pages</strong>。</li>
+        <li><strong>Source</strong> 选 <code>Deploy from a branch</code>。</li>
+        <li><strong>Branch</strong> 选 <code>main</code>，目录选 <code>/ (root)</code>，点 <strong>Save</strong>。</li>
+      </ol>
+      <p>等一到两分钟，Pages 面板顶部会出现站点地址。首次部署经常要更久，看到 404 不要慌，刷新几次就好。</p>
+
+      <h2>以后怎么发新文章</h2>
+      <ol>
+        <li>复制 <code>posts/github-pages-blog.html</code>，改成新文件名（用英文和连字符）。</li>
+        <li>改标题、日期、正文。</li>
+        <li>回到 <code>index.html</code>，在文章列表里加一条 <code>&lt;li&gt;</code>。</li>
+        <li>提交并推送：<code>git add . &amp;&amp; git commit -m "post: 新文章" &amp;&amp; git push</code>。</li>
+      </ol>
+      <p>四步，不需要任何构建工具。</p>
+
+      <h2>几个一定会踩的坑</h2>
+      <ul>
+        <li><strong>一直 404、不出地址</strong>：确认 Branch 选的是 <code>main</code>、目录是 <code>/ (root)</code>、而且 <code>index.html</code> 真的在仓库根目录（不是套了一层文件夹）。</li>
+        <li><strong>样式丢了、文章点不进去</strong>：路径写成了绝对路径。全站改成相对路径即可。</li>
+        <li><strong>图片本地能看、线上裂图</strong>：GitHub 的服务器区分大小写，Windows 本地不区分。<code>Photo.PNG</code> 写成 <code>photo.png</code> 在本地毫无问题，推上去就破。</li>
+        <li><strong>下划线开头的目录不见了</strong>：Jekyll 默认忽略它们。加 <code>.nojekyll</code>，或者改用字母开头。</li>
+        <li><strong>改完不生效</strong>：Pages 有缓存。等一两分钟，再 <code>Ctrl + F5</code> 硬刷新。也可以在 Actions 里看这次部署是否已完成。</li>
+        <li><strong>中文文件名</strong>：能跑，但容易被各种工具转义成 <code>%E4%B8%AD</code>，建议文章文件名一律用英文。</li>
+      </ul>
+
+      <h2>最后</h2>
+      <p>博客能不能坚持写下去，和用什么工具几乎无关。挑一条最省事的路线，先把第一篇推上线——上线这个动作本身，比把框架调到完美重要得多。</p>
+
+      <hr>
+      <p>下一篇打算写：日常写代码时那些真正省时间的小工具。先占个坑。</p>
+
+    </div>
+
+    <footer class="article-footer">
+      <p class="back-link"><a href="../index.html">← 返回首页</a></p>
+    </footer>
+
+  </article>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p>© 2026 小141 · 纯静态手写，托管于 GitHub Pages</p>
+  </div>
+</footer>
+
+</body>
+</html>
